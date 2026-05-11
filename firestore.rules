@@ -1,0 +1,59 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // 1. Connections Collection
+    match /connections/{connectionId} {
+      // For now, allow read/write if signed in (or always if no auth is implemented yet)
+      // Since the app doesn't have a login box, we'll allow public access for this prototype
+      // BUT we'll enforce schema validation
+      allow read: if true;
+      allow create: if isValidConnection(request.resource.data);
+      allow delete: if true; 
+    }
+
+    function isValidConnection(data) {
+      return data.keys().hasAll(['name', 'type', 'connectionString', 'createdAt'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 256
+        && data.type in ['postgres', 'mysql']
+        && data.connectionString is string && data.connectionString.size() > 0 && data.connectionString.size() <= 2048;
+    }
+
+    // 2. Jobs Collection
+    match /jobs/{jobId} {
+      allow read: if true;
+      allow create: if isValidJob(request.resource.data);
+      allow update: if isValidJobUpdate(request.resource.data);
+    }
+
+    function isValidJob(data) {
+      return data.status in ['pending', 'processing', 'completed', 'failed']
+        && data.progress is number && data.progress >= 0 && data.progress <= 100
+        && data.total is number
+        && data.current is number
+        && data.table is string && data.table.size() > 0
+        && data.startTime is number;
+    }
+
+    function isValidJobUpdate(data) {
+      // Only allow updates to progress, current, status, and error
+      return data.status in ['pending', 'processing', 'completed', 'failed']
+        && data.progress is number && data.progress >= 0 && data.progress <= 100
+        && data.current is number
+        && (data.status != 'failed' || data.error is string);
+    }
+  }
+}

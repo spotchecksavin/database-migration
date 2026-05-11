@@ -1,0 +1,44 @@
+{
+  "entities": {
+    "connection": {
+      "title": "Database Connection",
+      "description": "Saved database connection configuration",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "type": { "type": "string", "enum": ["postgres", "mysql"] },
+        "connectionString": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "host": { "type": "string" },
+        "port": { "type": "string" },
+        "user": { "type": "string" },
+        "database": { "type": "string" }
+      },
+      "required": ["name", "type", "connectionString"]
+    },
+    "job": {
+      "title": "Migration Job",
+      "description": "Status of an active or completed migration job",
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["pending", "processing", "completed", "failed"] },
+        "progress": { "type": "number" },
+        "total": { "type": "number" },
+        "current": { "type": "number" },
+        "table": { "type": "string" },
+        "startTime": { "type": "number" },
+        "error": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "connections": {
+      "schema": "connection",
+      "description": "Collection of saved database connections"
+    },
+    "jobs": {
+      "schema": "job",
+      "description": "Collection of migration jobs"
+    }
+  }
+}
